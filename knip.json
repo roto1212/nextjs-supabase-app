@@ -1,0 +1,9 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "ignore": ["components/ui/**", "lib/supabase/database.types.ts"],
+    "ignoreDependencies": [
+        "@testing-library/react",
+        "@testing-library/user-event",
+        "postcss-load-config"
+    ]
+}
