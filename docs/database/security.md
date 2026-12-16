@@ -39,3 +39,17 @@ revoke execute on function public.rls_auto_enable() from anon, authenticated, pu
 
 1. 위 SQL을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
 2. 테이블을 새로 만들면 RLS가 켜지고 정책이 있는지 `get_advisors`로 다시 확인한다.
+
+## 구글 로그인 (Google OAuth)
+
+- 흐름: 버튼(Server Action `signInWithGoogle`) → 구글 → Supabase → `/auth/callback`(`exchangeCodeForSession`) → `/protected`
+- DB 변경 없음. 기존 `handle_new_user` 트리거가 구글 메타데이터의 `full_name`, `avatar_url`을 `profiles`에 넣는다.
+- 같은 이메일(검증됨)로 이미 가입한 계정은 Supabase 기본 정책으로 자동 연결된다.
+- 외부 설정(코드 밖):
+    - Google Cloud Console: OAuth 클라이언트(웹 애플리케이션)의 승인된 리디렉션 URI에 `https://<project-ref>.supabase.co/auth/v1/callback`
+    - Supabase 대시보드: Authentication > Providers > Google에 Client ID/Secret 입력 (코드나 `.env`에 넣지 않는다)
+    - Supabase 대시보드: Authentication > URL Configuration > Redirect URLs에 `<사이트>/auth/callback` 등록 (허용 목록에 없으면 Site URL로 폴백됨)
+
+### 오픈 리다이렉트 수정
+
+`app/auth/confirm/route.ts`가 `next` 파라미터를 검증 없이 `redirect()`에 넘기던 문제를 고쳤다. `lib/auth/safe-next.ts`의 `safeNext()`가 같은 사이트의 상대 경로만 허용한다(`//evil.com`, `/\evil.com`, 절대 URL, 제어문자 차단). 에러 메시지도 URL에 그대로 싣지 않고 서버 로그로만 남긴다.

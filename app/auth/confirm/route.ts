@@ -1,3 +1,4 @@
+import { safeNext } from "@/lib/auth/safe-next";
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
@@ -18,13 +19,14 @@ export async function GET(request: NextRequest) {
         });
         if (!error) {
             // redirect user to specified redirect URL or root of app
-            redirect(next);
+            redirect(safeNext(next, "/"));
         } else {
-            // redirect the user to an error page with some instructions
-            redirect(`/auth/error?error=${error?.message}`);
+            // 내부 에러 메시지는 URL에 노출하지 않고 서버 로그로만 남긴다.
+            console.error("[auth/confirm] verifyOtp failed:", error.message);
+            redirect(`/auth/error?error=${encodeURIComponent("인증에 실패했습니다.")}`);
         }
     }
 
     // redirect the user to an error page with some instructions
-    redirect(`/auth/error?error=No token hash or type`);
+    redirect(`/auth/error?error=${encodeURIComponent("잘못된 인증 링크입니다.")}`);
 }
