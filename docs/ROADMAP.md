@@ -24,7 +24,7 @@
 | 구분  | 전체 | 완료 | 진행 중 | 미착수 |
 | ----- | ---- | ---- | ------- | ------ |
 | Phase | 6    | 0    | 1       | 5      |
-| Task  | 25   | 0    | 1       | 24     |
+| Task  | 25   | 5    | 1       | 19     |
 
 ### 저장소 현재 상태 (로드맵 작성 시점)
 
@@ -116,7 +116,7 @@ Task 의존 관계 요약:
 이 Phase가 끝나면 할 수 있는 것: 구글·이메일 로그인 후 원래 화면으로 돌아오고, 이벤트 데이터는 정해진 경로(RLS와 공개 RPC)로만 읽힌다.
 독립 배포: 가능. 화면 기능은 로그인 정비뿐이며 이벤트 테이블은 비어 있어도 무해하다.
 
-- **Task 001: 기존 profiles RLS 점검과 권한·제약 정비** - 진행 중 · 우선순위
+- **Task 001: 기존 profiles RLS 점검과 권한·제약 정비** - 완료
     - PRD 기능·화면: F1(이메일 비노출, 권한 최소화) / 화면 없음
     - 선행: 없음
     - 크기: S
@@ -133,7 +133,7 @@ Task 의존 관계 요약:
         - 본인의 `profiles` 행도 API로 수정할 수 없다
     - 검증: DB (anon, 사용자 A, 사용자 B의 조회·수정 결과 비교), `get_advisors(security)`
 
-- **Task 002: events·event_participants 스키마와 제약 추가**
+- **Task 002: events·event_participants 스키마와 제약 추가** - 완료
     - PRD 기능·화면: F2, F3, F4, F5의 데이터 기반 / 화면 없음
     - 선행: 없음 (Task 001과 병렬 가능)
     - 크기: M
@@ -150,11 +150,12 @@ Task 의존 관계 요약:
         - 정책이 없는 상태에서 anon과 authenticated의 직접 조회가 0행 또는 거부다
     - 검증: DB (제약 위반 INSERT가 실패하는지, 기본 거부인지), `npm run typecheck`
 
-- **Task 003: RLS 헬퍼 함수와 events·event_participants 정책 구현 (무한 재귀 방지)**
+- **Task 003: RLS 헬퍼 함수와 events·event_participants 정책 구현 (무한 재귀 방지)** - 완료
     - PRD 기능·화면: 4장 권한 표, 보안 주의 3 / 화면 없음
     - 선행: Task 002
     - 크기: M
     - 구현 사항
+        - 적용 결과: `events` INSERT와 `event_participants` INSERT·UPDATE 권한은 열지 않았다. 생성은 Task 007, 응답은 Task 010의 RPC로만 연다 (주최자 행 없는 이벤트와 `attending_at` 조작 방지)
         - "이 이벤트의 주최자인가", "이 이벤트의 멤버(응답 행 보유자 또는 주최자)인가"를 판별하는 `security definer` 헬퍼 함수를 만든다. `search_path`를 고정하고 anon EXECUTE를 회수한다
         - `events` 정책: 주최자 생성(`host_id = auth.uid()`)·조회·수정, 멤버 조회. DELETE 정책 없음. anon 정책 없음
         - `event_participants` 정책: 같은 이벤트 멤버의 명단 조회, 본인 응답 추가·변경(`user_id = auth.uid()`), 주최자의 응답자 행 삭제(주최자 본인 행 제외)
@@ -165,7 +166,7 @@ Task 의존 관계 요약:
         - 정책 평가 시 `infinite recursion detected in policy` 오류가 나지 않는다
     - 검증: DB (주최자, 멤버, 비멤버, anon 4개 역할로 SELECT·INSERT·UPDATE·DELETE 허용·거부 표 작성), `get_advisors(security)`
 
-- **Task 004: 방문자용 get_public_event RPC와 anon 직접 조회 차단**
+- **Task 004: 방문자용 get_public_event RPC와 anon 직접 조회 차단** - 완료
     - PRD 기능·화면: F3, 4장 보안 주의 1 / 이벤트 상세(방문자)
     - 선행: Task 003
     - 크기: M
@@ -180,7 +181,7 @@ Task 의존 관계 요약:
         - 공개 키로 `/rest/v1/events`를 호출하면 0행 또는 거부이고, `/rest/v1/rpc/get_public_event`는 지정한 1건만 반환한다
     - 검증: DB (anon 역할로 테이블 직접 조회 거부, RPC 반환 컬럼 확인), E2E는 Task 008에서 수행
 
-- **Task 005: 공개 경로 추가와 로그인 복귀 경로 정비**
+- **Task 005: 공개 경로 추가와 로그인 복귀 경로 정비** - 진행 중 (실제 구글·이메일 로그인 수동 확인 남음)
     - PRD 기능·화면: F1(구글·이메일 로그인, 로그인 후 이동, 외부 `next` 무시), 4장 로그인 복귀 경로 / 랜딩, 로그인
     - 선행: 없음 (Task 001~004와 병렬 가능)
     - 크기: M
@@ -198,7 +199,7 @@ Task 의존 관계 요약:
         - F1 "이벤트 상세에서 시작한 로그인은 같은 이벤트로 돌아온다"는 상세 화면이 생기는 Task 008에서 E2E로 최종 확인한다
     - 검증: 단위 (`safeNext` 케이스 추가, 공개 경로 판정 함수), E2E (비로그인으로 `/events` 접근 시 로그인 이동, 외부 `next` 무시), 수동 (실제 구글 로그인, 이메일 로그인)
 
-- **Task 006: 공통 도메인 타입과 순수 로직 모듈 작성**
+- **Task 006: 공통 도메인 타입과 순수 로직 모듈 작성** - 완료
     - PRD 기능·화면: 3장 상태 파생, F1 표시 이름, F2 입력 검증, 8장 시간 / 공통
     - 선행: Task 002 (생성된 DB 타입 사용)
     - 크기: M
@@ -224,6 +225,7 @@ Task 의존 관계 요약:
     - 선행: Task 003, Task 005, Task 006
     - 크기: M
     - 구현 사항
+        - 생성은 `events`와 주최자 응답 행을 함께 넣는 security definer RPC로 한다
         - 이벤트 만들기 화면에 주최자 별명 입력(필수)을 두고 주최자 응답 행의 `display_name`에 저장한다 (PRD F2)
         - 이벤트 생성과 주최자 응답 행(`attending`, `attending_at` 서버 시각) 생성을 한 트랜잭션에서 처리한다 (트리거 또는 RPC 중 택일, 결정을 작업 파일에 기록)
         - Server Action에서 Task 006 검증 규칙으로 서버 검증하고, 필드별 오류를 폼에 돌려준다

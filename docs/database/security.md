@@ -68,9 +68,27 @@ Supabase MCP `execute_sql`(조회만)와 `get_advisors(type: "security")`로 확
 
 - 명단과 정산은 모임별 별명(`event_participants.display_name`)을 쓴다 (PRD v1.3). 다른 사람의 `profiles`를 읽는 RPC·뷰는 만들지 않고, 정책도 넓히지 않는다.
 
+## Phase 0 적용과 검증 (2026-12-17)
+
+적용한 SQL은 [`phase-0.sql`](./phase-0.sql)에 있다. 위 점검의 발견 사항 1·3번은 `tighten_profiles_privileges`로 조치했다.
+
+검증은 트랜잭션 안에서 역할과 JWT `sub`를 바꿔 가며 실행하고 예외로 모두 되돌렸다. 공개 키를 이용한 HTTP 호출은 하지 않았다.
+
+| 역할   | events 조회 | 명단 조회 | events 수정           | 생성·삭제 | 응답 직접 수정 | 주최자의 응답자 삭제 |
+| ------ | ----------- | --------- | --------------------- | --------- | -------------- | -------------------- |
+| anon   | 거부        | 거부      | 거부                  | 거부      | 거부           | 거부                 |
+| 주최자 | 가능        | 가능      | 가능 (`host_id` 제외) | 거부      | 거부           | 본인 행 제외 가능    |
+| 멤버   | 가능        | 가능      | 0행                   | 거부      | 거부           | 0행                  |
+| 비멤버 | 0행         | 0행       | 0행                   | 거부      | 거부           | -                    |
+
+- 로그인 사용자는 `profiles`에서 본인 1행만 읽고 수정은 거부된다. anon 조회는 거부된다.
+- 중복 응답·중복 별명·21자 별명·정원 501은 제약 위반으로 거부된다.
+- anon의 `get_public_event`는 지정한 1건을 반환하고, 없는 ID는 0행이다.
+- 어드바이저의 `security_definer_function_executable` 2건(`get_public_event`)은 방문자 상세를 위해 의도한 것이다.
+
 ## 새 환경에 재현할 때
 
-1. 위 SQL을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
+1. 위 SQL과 `phase-0.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
 2. 테이블을 새로 만들면 RLS가 켜지고 정책이 있는지 `get_advisors`로 다시 확인한다.
 
 ## 구글 로그인 (Google OAuth)
