@@ -35,6 +35,39 @@ revoke execute on function public.rls_auto_enable() from anon, authenticated, pu
 
 권한을 회수해도 이벤트 트리거는 그대로 동작한다. 적용 후 `ensure_rls`가 활성(`evtenabled = 'O'`) 상태임을 확인했다.
 
+## profiles 점검 (2026-12-17, ROADMAP Task 001)
+
+Supabase MCP `execute_sql`(조회만)와 `get_advisors(type: "security")`로 확인했다. DB는 변경하지 않았다.
+다른 사용자 계정으로 직접 조회해 본 것은 아니며, 정책·권한·함수 정의를 읽어 판단했다.
+
+### 실제 상태
+
+| 항목                   | 상태                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| RLS                    | 켜짐 (강제 적용 `forced`는 꺼짐)                                                               |
+| 정책                   | `본인 프로필 조회`(SELECT), `본인 프로필 수정`(UPDATE). 둘 다 `authenticated`의 본인 행만      |
+| INSERT/DELETE 정책     | 없음 (RLS가 차단)                                                                              |
+| 테이블 권한            | `anon`, `authenticated`에 SELECT·INSERT·UPDATE·DELETE·TRUNCATE·REFERENCES·TRIGGER 전부 부여    |
+| `public` 스키마의 뷰   | 없음                                                                                           |
+| `public` 스키마의 함수 | `set_updated_at`, `handle_new_user`, `rls_auto_enable`. `profiles`를 읽어 반환하는 함수는 없음 |
+
+위 2026-12-16 기록("본인 행만 조회·수정")과 실제 정책이 일치한다. 다른 사용자에게 이메일이 노출되는 경로는 `public` 스키마에서 찾지 못했다.
+
+### 발견 사항 (모두 미조치)
+
+| #   | 내용                                                                                                                                         | 조치 계획                                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 수정 정책이 행만 제한해, 본인이 `email` 등 모든 컬럼을 고칠 수 있다                                                                          | 프로필 수정 기능이 없으므로 `authenticated`의 UPDATE 권한을 회수한다 (Task 001)                                              |
+| 2   | `full_name`에 길이 제약이 없다                                                                                                               | 조치하지 않는다. 별명 기본값으로만 쓰고 화면에서 20자로 자른다. 저장하는 별명은 `display_name` 제약(1~20자)을 적용한다       |
+| 3   | `anon`, `authenticated`에 불필요한 테이블 권한이 있다. `TRUNCATE`에는 RLS가 적용되지 않는다 (일반 API로는 실행할 수 없어 당장의 위험은 낮다) | 필요 없는 권한을 회수한다 (Task 001, 신규 테이블은 Task 002·017)                                                             |
+| 4   | Email provider를 통한 가입·로그인                                                                                                            | 조치하지 않는다. 구글과 이메일 로그인을 모두 유지하기로 결정했다 (PRD v1.2). `auth_leaked_password_protection` 경고는 남는다 |
+
+어드바이저 경고는 `auth_leaked_password_protection` 1건이다.
+
+### 이름 표시 결정
+
+- 명단과 정산은 모임별 별명(`event_participants.display_name`)을 쓴다 (PRD v1.3). 다른 사람의 `profiles`를 읽는 RPC·뷰는 만들지 않고, 정책도 넓히지 않는다.
+
 ## 새 환경에 재현할 때
 
 1. 위 SQL을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
