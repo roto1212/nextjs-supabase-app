@@ -11,7 +11,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+export function SignUpForm({
+    className,
+    next,
+    ...props
+}: React.ComponentPropsWithoutRef<"div"> & { next: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [repeatPassword, setRepeatPassword] = useState("");
@@ -36,7 +40,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                 email,
                 password,
                 options: {
-                    emailRedirectTo: `${window.location.origin}/protected`,
+                    emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
                 },
             });
             if (error) throw error;
@@ -100,7 +104,10 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                         </div>
                         <div className="mt-4 text-center text-sm">
                             Already have an account?{" "}
-                            <Link href="/auth/login" className="underline underline-offset-4">
+                            <Link
+                                href={`/auth/login?next=${encodeURIComponent(next)}`}
+                                className="underline underline-offset-4"
+                            >
                                 Login
                             </Link>
                         </div>
@@ -109,7 +116,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
                         <div className="absolute inset-0 top-1/2 border-t" />
                         <span className="relative bg-card px-2 text-muted-foreground">또는</span>
                     </div>
-                    <GoogleLoginButton />
+                    <GoogleLoginButton next={next} />
                 </CardContent>
             </Card>
         </div>

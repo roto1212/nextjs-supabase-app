@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const token_hash = searchParams.get("token_hash");
     const type = searchParams.get("type") as EmailOtpType | null;
-    const next = searchParams.get("next") ?? "/";
+    const next = searchParams.get("next");
 
     if (token_hash && type) {
         const supabase = await createClient();
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
         });
         if (!error) {
             // redirect user to specified redirect URL or root of app
-            redirect(safeNext(next, "/"));
+            redirect(safeNext(next));
         } else {
             // 내부 에러 메시지는 URL에 노출하지 않고 서버 로그로만 남긴다.
             console.error("[auth/confirm] verifyOtp failed:", error.message);

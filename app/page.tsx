@@ -1,57 +1,36 @@
-import { DeployButton } from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
-import { AuthButton } from "@/components/auth-button";
-import { Hero } from "@/components/hero";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-steps";
-import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
+import { GoogleLoginButton } from "@/components/google-login-button";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+
+async function RedirectIfSignedIn() {
+    if (!hasEnvVars) return null;
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getClaims();
+    if (data?.claims) redirect("/events");
+    return null;
+}
 
 export default function Home() {
     return (
-        <main className="flex min-h-screen flex-col items-center">
-            <div className="flex w-full flex-1 flex-col items-center gap-20">
-                <nav className="flex h-16 w-full justify-center border-b border-b-foreground/10">
-                    <div className="flex w-full max-w-5xl items-center justify-between p-3 px-5 text-sm">
-                        <div className="flex items-center gap-5 font-semibold">
-                            <Link href={"/"}>Next.js Supabase Starter</Link>
-                            <div className="flex items-center gap-2">
-                                <DeployButton />
-                            </div>
-                        </div>
-                        {!hasEnvVars ? (
-                            <EnvVarWarning />
-                        ) : (
-                            <Suspense>
-                                <AuthButton />
-                            </Suspense>
-                        )}
-                    </div>
-                </nav>
-                <div className="flex max-w-5xl flex-1 flex-col gap-20 p-5">
-                    <Hero />
-                    <main className="flex flex-1 flex-col gap-6 px-4">
-                        <h2 className="mb-4 text-xl font-medium">Next steps</h2>
-                        {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-                    </main>
-                </div>
-
-                <footer className="mx-auto flex w-full items-center justify-center gap-8 border-t py-16 text-center text-xs">
-                    <p>
-                        Powered by{" "}
-                        <a
-                            href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-                            target="_blank"
-                            className="font-bold hover:underline"
-                            rel="noreferrer"
-                        >
-                            Supabase
-                        </a>
-                    </p>
-                    <ThemeSwitcher />
-                </footer>
+        <main className="mx-auto flex min-h-svh w-full max-w-sm flex-col justify-center gap-8 p-6">
+            <Suspense>
+                <RedirectIfSignedIn />
+            </Suspense>
+            <div className="flex flex-col gap-3 text-center">
+                <h1 className="text-3xl font-bold">모임 이벤트 관리</h1>
+                <p className="text-muted-foreground">
+                    링크 하나로 공지하고, 참석을 자동으로 집계하고, 정산 입금까지 확인하세요.
+                </p>
+            </div>
+            <div className="flex flex-col gap-3">
+                <GoogleLoginButton label="구글로 시작하기" />
+                <Button asChild variant="ghost">
+                    <Link href="/auth/login">이메일로 로그인</Link>
+                </Button>
             </div>
         </main>
     );

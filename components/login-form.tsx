@@ -11,7 +11,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRef<"div">) {
+export function LoginForm({
+    className,
+    next,
+    ...props
+}: React.ComponentPropsWithoutRef<"div"> & { next: string }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -30,8 +34,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
                 password,
             });
             if (error) throw error;
-            // Update this route to redirect to an authenticated route. The user already has an active session.
-            router.push("/protected");
+            router.push(next);
         } catch (error: unknown) {
             setError(error instanceof Error ? error.message : "An error occurred");
         } finally {
@@ -87,7 +90,10 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
                         </div>
                         <div className="mt-4 text-center text-sm">
                             Don&apos;t have an account?{" "}
-                            <Link href="/auth/sign-up" className="underline underline-offset-4">
+                            <Link
+                                href={`/auth/sign-up?next=${encodeURIComponent(next)}`}
+                                className="underline underline-offset-4"
+                            >
                                 Sign up
                             </Link>
                         </div>
@@ -96,7 +102,7 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
                         <div className="absolute inset-0 top-1/2 border-t" />
                         <span className="relative bg-card px-2 text-muted-foreground">또는</span>
                     </div>
-                    <GoogleLoginButton />
+                    <GoogleLoginButton next={next} />
                 </CardContent>
             </Card>
         </div>

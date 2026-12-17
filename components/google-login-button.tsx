@@ -27,21 +27,28 @@ function GoogleIcon() {
     );
 }
 
-function SubmitButton() {
+function SubmitButton({ label }: { label: string }) {
     const { pending } = useFormStatus();
 
     return (
         <Button type="submit" variant="outline" className="w-full" disabled={pending}>
             <GoogleIcon />
-            {pending ? "구글로 이동 중..." : "구글로 계속하기"}
+            {pending ? "구글로 이동 중..." : label}
         </Button>
     );
 }
 
-export function GoogleLoginButton() {
+export function GoogleLoginButton({
+    next,
+    label = "구글로 계속하기",
+}: {
+    next?: string;
+    label?: string;
+}) {
     return (
         <form action={signInWithGoogle}>
-            <SubmitButton />
+            {next && <input type="hidden" name="next" value={next} />}
+            <SubmitButton label={label} />
         </form>
     );
 }
