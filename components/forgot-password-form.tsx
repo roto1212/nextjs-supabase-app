@@ -1,5 +1,6 @@
 "use client";
 
+import { toAuthMessage } from "@/lib/auth/messages";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
             if (error) throw error;
             setSuccess(true);
         } catch (error: unknown) {
-            setError(error instanceof Error ? error.message : "An error occurred");
+            setError(toAuthMessage(error));
         } finally {
             setIsLoading(false);
         }
@@ -40,29 +41,29 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
             {success ? (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-2xl">Check Your Email</CardTitle>
-                        <CardDescription>Password reset instructions sent</CardDescription>
+                        <CardTitle className="text-2xl">메일을 확인해 주세요</CardTitle>
+                        <CardDescription>비밀번호 재설정 메일을 보냈습니다</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <p className="text-sm text-muted-foreground">
-                            If you registered using your email and password, you will receive a
-                            password reset email.
+                            이메일과 비밀번호로 가입하셨다면 재설정 메일이 도착합니다. 메일이 보이지
+                            않으면 스팸함도 확인해 주세요.
                         </p>
                     </CardContent>
                 </Card>
             ) : (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-2xl">Reset Your Password</CardTitle>
+                        <CardTitle className="text-2xl">비밀번호 재설정</CardTitle>
                         <CardDescription>
-                            Type in your email and we&apos;ll send you a link to reset your password
+                            이메일을 입력하면 비밀번호를 바꾸는 링크를 보내 드립니다
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleForgotPassword}>
                             <div className="flex flex-col gap-6">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="email">Email</Label>
+                                    <Label htmlFor="email">이메일</Label>
                                     <Input
                                         id="email"
                                         type="email"
@@ -74,7 +75,7 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
                                 </div>
                                 {error && <p className="text-sm text-red-500">{error}</p>}
                                 <Button type="submit" className="w-full" disabled={isLoading}>
-                                    {isLoading ? "Sending..." : "Send reset email"}
+                                    {isLoading ? "보내는 중..." : "재설정 메일 보내기"}
                                 </Button>
                             </div>
                             <div className="mt-4 text-center text-sm">

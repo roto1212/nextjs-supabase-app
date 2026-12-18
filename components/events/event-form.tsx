@@ -4,7 +4,8 @@ import type { EventFormState } from "@/app/events/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useActionState } from "react";
+import { withNetworkFallback } from "@/lib/events/guard-action";
+import { useActionState, useMemo } from "react";
 
 type EventFormProps = {
     action: (state: EventFormState, formData: FormData) => Promise<EventFormState>;
@@ -31,7 +32,8 @@ export function EventForm({
     withNickname,
     lockStartsAt,
 }: EventFormProps) {
-    const [state, formAction, pending] = useActionState(action, {
+    const guarded = useMemo(() => withNetworkFallback(action), [action]);
+    const [state, formAction, pending] = useActionState(guarded, {
         values: initialValues,
         errors: {},
     });

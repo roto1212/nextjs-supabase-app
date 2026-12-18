@@ -1,6 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/app/events/actions";
+import { failureMessage } from "@/lib/events/log";
 import { GENERIC_ERROR, toUserMessage } from "@/lib/events/messages";
 import { isEventId } from "@/lib/events/queries";
 import {
@@ -60,7 +61,7 @@ export async function createSettlement(
         p_account_holder: result.data.holder,
         p_user_ids: targets,
     });
-    if (error) return { values, errors: { form: toUserMessage(error.message) } };
+    if (error) return { values, errors: { form: failureMessage("create_settlement", error) } };
 
     redirect(`/events/${eventId}/settlement`);
 }
@@ -73,7 +74,7 @@ async function paymentAction(
     const { supabase, userId } = await getUser();
     if (!userId) return { ok: false, message: toUserMessage("not_authenticated") };
     const { error } = await run(supabase);
-    if (error) return { ok: false, message: toUserMessage(error.message) };
+    if (error) return { ok: false, message: failureMessage("payment", error) };
     refresh();
     return { ok: true };
 }

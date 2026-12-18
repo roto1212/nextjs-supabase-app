@@ -1,6 +1,7 @@
 "use server";
 
 import { isoToKstInput } from "@/lib/events/datetime";
+import { failureMessage } from "@/lib/events/log";
 import { GENERIC_ERROR, toUserMessage } from "@/lib/events/messages";
 import { parseNickname } from "@/lib/events/nickname";
 import { isEventId } from "@/lib/events/queries";
@@ -66,7 +67,7 @@ export async function createEvent(
         p_description: data.description as string,
         p_display_name: nickname,
     });
-    if (error) return { values, errors: { form: toUserMessage(error.message) } };
+    if (error) return { values, errors: { form: failureMessage("create_event", error) } };
 
     redirect(`/events/${eventId}`);
 }
@@ -109,7 +110,8 @@ export async function updateEvent(
         .update(changed ? { ...rest, starts_at } : rest)
         .eq("id", eventId)
         .select("id");
-    if (error || updated.length === 0) return { values, errors: { form: GENERIC_ERROR } };
+    if (error) return { values, errors: { form: failureMessage("update_event", error) } };
+    if (updated.length === 0) return { values, errors: { form: GENERIC_ERROR } };
 
     redirect(`/events/${eventId}`);
 }
@@ -126,7 +128,8 @@ export async function cancelEvent(eventId: string): Promise<ActionResult> {
         .eq("host_id", userId)
         .is("cancelled_at", null)
         .select("id");
-    if (error || data.length === 0) return { ok: false, message: GENERIC_ERROR };
+    if (error) return { ok: false, message: failureMessage("cancel_event", error) };
+    if (data.length === 0) return { ok: false, message: GENERIC_ERROR };
 
     refresh();
     return { ok: true };
@@ -150,7 +153,7 @@ export async function respondToEvent(
         p_response: parsed,
         p_display_name: displayName,
     });
-    if (error) return { ok: false, message: toUserMessage(error.message) };
+    if (error) return { ok: false, message: failureMessage("respond_to_event", error) };
 
     // 내 상태는 커밋 이후의 명단을 다시 읽어 표시한다.
     refresh();
@@ -173,7 +176,8 @@ export async function removeParticipant(
         .eq("id", participantId)
         .eq("event_id", eventId)
         .select("id");
-    if (error || data.length === 0) return { ok: false, message: GENERIC_ERROR };
+    if (error) return { ok: false, message: failureMessage("remove_participant", error) };
+    if (data.length === 0) return { ok: false, message: GENERIC_ERROR };
 
     refresh();
     return { ok: true };
