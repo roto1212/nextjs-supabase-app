@@ -1,4 +1,4 @@
--- 구간 C(정산) 마이그레이션 초안 (아직 적용하지 않음). `phase-1.sql` 다음에 순서대로 실행한다.
+-- 구간 C(정산) 마이그레이션 (2026-12-18 원격 DB에 적용). `phase-1.sql` 다음에 순서대로 실행한다.
 
 -- 1. create_settlements (Task 017): 테이블, 인덱스, RLS 활성화, 권한 회수
 create table public.settlements (

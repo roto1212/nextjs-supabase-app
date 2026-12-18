@@ -105,9 +105,31 @@ Supabase MCP `execute_sql`(조회만)와 `get_advisors(type: "security")`로 확
 - 로그인 복귀 후 자동 응답은 같은 탭에서 버튼을 누른 기록이 있을 때만 실행한다. 남이 보낸 `?respond=` 링크로는 응답되지 않는다.
 - 어드바이저의 `security_definer_function_executable` 경고(`create_event`, `respond_to_event`, `get_public_event`)는 의도한 것이다.
 
+## 구간 C 적용과 검증 (2026-12-18)
+
+적용한 SQL은 [`phase-2.sql`](./phase-2.sql), 검증 스크립트는 [`phase-2-verify.sql`](./phase-2-verify.sql)에 있다. 정산 테이블은 조회만 직접 허용하고, 생성·입금 신고·입금 확인·삭제는 모두 `security definer` 함수로만 한다. 삭제 조건("주최자 본인 몫을 뺀 확인 0건")과 대상자 검증을 우회할 수 없게 하려는 것이다.
+
+| 항목                                                       | 결과                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| 비주최자·모집 중·취소된 모임·중복 생성                     | 거부                                                              |
+| 무응답자·중복·빈 대상자, 총액 0원·1,000만 원 초과, 빈 은행 | 거부, 남는 행 없음                                                |
+| 금액                                                       | 서버 계산 (100,000원 / 3명 → 33,400원). 클라이언트 값은 받지 않음 |
+| 주최자                                                     | 정산 전체 조회, 본인 몫은 자동 확인, 본인 몫 확인 해제 거부       |
+| 정산 대상자                                                | 정산(계좌 포함)과 자기 항목만 조회                                |
+| 대상 아닌 멤버, 비멤버, anon                               | 정산·항목 0행                                                     |
+| 참여자의 직접 UPDATE·DELETE                                | 거부                                                              |
+| 타인 항목 신고, 대상자의 입금 확인                         | 거부                                                              |
+| 확인 후 신고 취소                                          | 거부                                                              |
+| 확인된 입금이 있을 때 정산 삭제, 비주최자 삭제             | 거부                                                              |
+| 정산이 있을 때 일시 변경                                   | 거부 (트리거)                                                     |
+| 취소된 모임의 신고·확인                                    | 허용 (돈이 오간 기록 보존)                                        |
+
+- 알려진 한계: 정산 대상이 아닌 멤버는 정산 존재를 알 수 없고, 대상자가 아닌 참여자는 전체 입금 현황을 모르므로 "정산 완료" 상태는 주최자 화면에서만 계산된다. 필요하면 요약 함수를 추가한다.
+- 어드바이저의 `security_definer_function_executable` 경고(`create_settlement`, `report_payment`, `confirm_payment`, `delete_settlement` 포함)는 의도한 것이다.
+
 ## 새 환경에 재현할 때
 
-1. 위 SQL과 `phase-0.sql`, `phase-1.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
+1. 위 SQL과 `phase-0.sql`, `phase-1.sql`, `phase-2.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
 2. 테이블을 새로 만들면 RLS가 켜지고 정책이 있는지 `get_advisors`로 다시 확인한다.
 
 ## 구글 로그인 (Google OAuth)
