@@ -1,5 +1,13 @@
 import type { EventStatus } from "./types";
 
+export const STATUS_LABELS: Record<EventStatus, string> = {
+    cancelled: "취소됨",
+    open: "모집 중",
+    ended: "종료",
+    settling: "정산 중",
+    settled: "정산 완료",
+};
+
 /**
  * 이벤트 상태를 저장하지 않고 계산한다 (PRD 3장 상태 표).
  * `settlement`는 정산이 없으면 null이다.

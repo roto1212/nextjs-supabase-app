@@ -158,11 +158,114 @@ export type Database = {
         }
         Relationships: []
       }
+      settlement_items: {
+        Row: {
+          amount: number
+          display_name: string
+          id: string
+          paid_confirmed_at: string | null
+          paid_reported_at: string | null
+          settlement_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          display_name: string
+          id?: string
+          paid_confirmed_at?: string | null
+          paid_reported_at?: string | null
+          settlement_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          display_name?: string
+          id?: string
+          paid_confirmed_at?: string | null
+          paid_reported_at?: string | null
+          settlement_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settlement_items_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "settlements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settlement_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      settlements: {
+        Row: {
+          account_holder: string
+          account_number: string
+          bank_name: string
+          created_at: string
+          event_id: string
+          id: string
+          total_amount: number
+        }
+        Insert: {
+          account_holder: string
+          account_number: string
+          bank_name: string
+          created_at?: string
+          event_id: string
+          id?: string
+          total_amount: number
+        }
+        Update: {
+          account_holder?: string
+          account_number?: string
+          bank_name?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settlements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      confirm_payment: {
+        Args: { p_confirmed: boolean; p_item_id: string }
+        Returns: undefined
+      }
+      create_settlement: {
+        Args: {
+          p_account_holder: string
+          p_account_number: string
+          p_bank_name: string
+          p_event_id: string
+          p_total_amount: number
+          p_user_ids: string[]
+        }
+        Returns: string
+      }
+      delete_settlement: { Args: { p_settlement_id: string }; Returns: undefined }
+      report_payment: {
+        Args: { p_report: boolean; p_settlement_id: string }
+        Returns: undefined
+      }
       create_event: {
         Args: {
           p_capacity: number
