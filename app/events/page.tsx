@@ -5,7 +5,8 @@ import { formatKst } from "@/lib/events/datetime";
 import { groupMyEvents, type ListTab } from "@/lib/events/my-events";
 import { getViewerId } from "@/lib/events/queries";
 import { formatMyStatus, getMyStatus } from "@/lib/events/queue";
-import { getEventStatus } from "@/lib/events/status";
+import { getEventStatus, STATUS_LABELS } from "@/lib/events/status";
+import { paymentState, summarizePayments } from "@/lib/settlement/state";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,14 +19,6 @@ const TABS: { key: ListTab; label: string; empty: string }[] = [
     { key: "joined", label: "참여 중인 모임", empty: "참여 중인 모임이 없습니다." },
 ];
 
-const STATUS_LABELS = {
-    cancelled: "취소됨",
-    open: "모집 중",
-    ended: "종료",
-    settling: "정산 중",
-    settled: "정산 완료",
-} as const;
-
 async function EventList({ searchParams }: { searchParams: SearchParams }) {
     const { tab: rawTab } = await searchParams;
     const current = TABS.find((t) => t.key === rawTab) ?? TABS[0];
@@ -36,7 +29,9 @@ async function EventList({ searchParams }: { searchParams: SearchParams }) {
     const supabase = await createClient();
     const { data, error } = await supabase
         .from("events")
-        .select("*, event_participants(id, user_id, response, attending_at)");
+        .select(
+            "*, event_participants(id, user_id, response, attending_at), settlements(id, settlement_items(user_id, paid_reported_at, paid_confirmed_at))",
+        );
     if (error) return <p role="alert">목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
 
     const now = new Date();
@@ -76,6 +71,22 @@ async function EventList({ searchParams }: { searchParams: SearchParams }) {
                                     event.capacity,
                                     viewerId,
                                 );
+                                const items = event.settlements?.settlement_items ?? [];
+                                const isHost = event.host_id === viewerId;
+                                const status = getEventStatus(
+                                    event,
+                                    event.settlements
+                                        ? {
+                                              allConfirmed: isHost
+                                                  ? summarizePayments(items, viewerId).allConfirmed
+                                                  : false,
+                                          }
+                                        : null,
+                                    now,
+                                );
+                                const myItem = items.find((item) => item.user_id === viewerId);
+                                const needsPayment =
+                                    !isHost && myItem && paymentState(myItem) === "unpaid";
                                 return (
                                     <li key={event.id}>
                                         <Link
@@ -90,13 +101,12 @@ async function EventList({ searchParams }: { searchParams: SearchParams }) {
                                             </span>
                                             <div className="flex gap-1">
                                                 <Badge variant="outline">
-                                                    {
-                                                        STATUS_LABELS[
-                                                            getEventStatus(event, null, now)
-                                                        ]
-                                                    }
+                                                    {STATUS_LABELS[status]}
                                                 </Badge>
                                                 {mine && <Badge>{formatMyStatus(mine)}</Badge>}
+                                                {needsPayment && (
+                                                    <Badge variant="destructive">입금 필요</Badge>
+                                                )}
                                             </div>
                                         </Link>
                                     </li>

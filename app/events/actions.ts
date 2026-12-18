@@ -1,5 +1,6 @@
 "use server";
 
+import { isoToKstInput } from "@/lib/events/datetime";
 import { GENERIC_ERROR, toUserMessage } from "@/lib/events/messages";
 import { parseNickname } from "@/lib/events/nickname";
 import { isEventId } from "@/lib/events/queries";
@@ -87,6 +88,14 @@ export async function updateEvent(
         .eq("id", eventId)
         .maybeSingle();
     if (!event || event.host_id !== userId) return forbidden;
+
+    // 정산이 있으면 일시는 저장된 값으로 고정한다 (DB 트리거도 변경을 거부한다).
+    const { data: settlement } = await supabase
+        .from("settlements")
+        .select("id")
+        .eq("event_id", eventId)
+        .maybeSingle();
+    if (settlement) values.startsAt = isoToKstInput(event.starts_at);
 
     const result = validateEvent(values, new Date(), event.starts_at);
     if (!result.ok) return { values, errors: result.errors };

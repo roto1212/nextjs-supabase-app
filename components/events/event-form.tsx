@@ -11,6 +11,8 @@ type EventFormProps = {
     initialValues: EventFormState["values"];
     submitLabel: string;
     withNickname?: boolean;
+    /** 정산이 있으면 일시를 바꿀 수 없다. */
+    lockStartsAt?: boolean;
 };
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -22,7 +24,13 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     );
 }
 
-export function EventForm({ action, initialValues, submitLabel, withNickname }: EventFormProps) {
+export function EventForm({
+    action,
+    initialValues,
+    submitLabel,
+    withNickname,
+    lockStartsAt,
+}: EventFormProps) {
     const [state, formAction, pending] = useActionState(action, {
         values: initialValues,
         errors: {},
@@ -46,7 +54,12 @@ export function EventForm({ action, initialValues, submitLabel, withNickname }: 
             </div>
             <div className="flex flex-col gap-2">
                 <Label htmlFor="startsAt">일시 (한국 시간)</Label>
-                <Input {...field("startsAt")} type="datetime-local" />
+                <Input {...field("startsAt")} type="datetime-local" readOnly={lockStartsAt} />
+                {lockStartsAt && (
+                    <p className="text-xs text-muted-foreground">
+                        정산이 있는 모임은 일시를 바꿀 수 없습니다.
+                    </p>
+                )}
                 <FieldError id="startsAt" message={errors.startsAt} />
             </div>
             <div className="flex flex-col gap-2">

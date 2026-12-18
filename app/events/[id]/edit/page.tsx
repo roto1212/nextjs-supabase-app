@@ -2,6 +2,7 @@ import { updateEvent } from "@/app/events/actions";
 import { EventForm } from "@/components/events/event-form";
 import { isoToKstInput } from "@/lib/events/datetime";
 import { getMembership, getViewerId, isEventId } from "@/lib/events/queries";
+import { getSettlement } from "@/lib/settlement/queries";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,9 +19,12 @@ async function EditForm({ params }: Props) {
         return <p role="alert">이 모임을 수정할 권한이 없습니다.</p>;
     }
 
+    const hasSettlement = Boolean(await getSettlement(id));
+
     return (
         <>
             <EventForm
+                lockStartsAt={hasSettlement}
                 key={event.updated_at}
                 action={updateEvent.bind(null, id)}
                 submitLabel="저장"

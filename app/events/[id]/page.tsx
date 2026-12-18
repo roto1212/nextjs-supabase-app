@@ -13,7 +13,10 @@ import {
 } from "@/lib/events/queries";
 import { formatMyStatus, getMyStatus } from "@/lib/events/queue";
 import { parseResponse } from "@/lib/events/response";
-import { getEventStatus } from "@/lib/events/status";
+import { getEventStatus, STATUS_LABELS } from "@/lib/events/status";
+import { getSettlement } from "@/lib/settlement/queries";
+import { PAYMENT_LABELS, paymentState, summarizePayments } from "@/lib/settlement/state";
+import { Badge } from "@/components/ui/badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -49,8 +52,19 @@ async function EventDetail({ params, searchParams }: Props) {
         viewerId && membership ? getMyStatus(participants, event.capacity, viewerId) : null;
     const isHost = Boolean(viewerId) && membership?.host_id === viewerId;
 
-    const status = getEventStatus(event, null, new Date());
+    // RLS 덕분에 주최자는 전체 항목을, 정산 대상자는 자기 항목만 받는다.
+    const settlement = viewerId ? await getSettlement(id) : null;
+    const myItem = settlement?.settlement_items.find((item) => item.user_id === viewerId);
+    const settlementState = settlement
+        ? {
+              allConfirmed: isHost
+                  ? summarizePayments(settlement.settlement_items, viewerId ?? "").allConfirmed
+                  : false,
+          }
+        : null;
+    const status = getEventStatus(event, settlementState, new Date());
     const phase = status === "cancelled" ? "cancelled" : status === "open" ? "open" : "ended";
+    const canCreateSettlement = isHost && !settlement && status === "ended";
     const { respond } = await searchParams;
     const nickname = mine?.display_name ?? (viewerId ? await getDefaultNickname(viewerId) : "");
 
@@ -63,6 +77,9 @@ async function EventDetail({ params, searchParams }: Props) {
             )}
             <header className="flex flex-col gap-2">
                 <h1 className="break-all text-2xl font-bold">{event.title}</h1>
+                <Badge variant="outline" className="w-fit">
+                    {STATUS_LABELS[status]}
+                </Badge>
                 <p>{formatKst(event.starts_at)}</p>
                 <p className="break-all">{event.location}</p>
                 <p className="text-sm text-muted-foreground">
@@ -89,11 +106,33 @@ async function EventDetail({ params, searchParams }: Props) {
                 currentResponse={parseResponse(mine?.response)}
                 respondParam={typeof respond === "string" ? respond : null}
             />
+            {!isHost && myItem && (
+                <Link
+                    href={`/events/${id}/settlement`}
+                    className="flex flex-col gap-1 rounded-md border p-3"
+                >
+                    <span className="text-sm text-muted-foreground">내 정산</span>
+                    <span className="font-medium">
+                        {myItem.amount.toLocaleString("ko-KR")}원 ·{" "}
+                        {PAYMENT_LABELS[paymentState(myItem)]}
+                    </span>
+                </Link>
+            )}
             {isHost && (
-                <div className="flex items-start justify-end gap-2">
+                <div className="flex flex-wrap items-start justify-end gap-2">
                     <Button asChild size="sm" variant="outline">
                         <Link href={`/events/${id}/edit`}>수정</Link>
                     </Button>
+                    {settlement && (
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={`/events/${id}/settlement`}>정산 현황</Link>
+                        </Button>
+                    )}
+                    {canCreateSettlement && (
+                        <Button asChild size="sm">
+                            <Link href={`/events/${id}/settlement/new`}>정산 만들기</Link>
+                        </Button>
+                    )}
                     {phase !== "cancelled" && (
                         <ConfirmButton
                             label="모임 취소"
