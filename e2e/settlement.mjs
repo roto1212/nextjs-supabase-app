@@ -150,6 +150,7 @@ export async function settlement(browser, ctx) {
     await host.getByRole("button", { name: "제외하기" }).click();
     await host.locator("li:visible", { hasText: "셋째E2E" }).waitFor({ state: "detached" });
     await host.goto(`${BASE}/events/${A}/settlement`);
+    await row(host, "주최E2E").waitFor(); // 목록이 그려진 뒤에 센다
     check("응답자 제외 후에도 항목 유지", (await row(host, "셋째E2E").count()) === 1);
     await host.goto(`${BASE}/events/${A}/edit`);
     check(

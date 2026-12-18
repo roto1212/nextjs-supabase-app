@@ -69,6 +69,7 @@ export async function layout(browser, ctx) {
 
     // 터치 영역: 주요 버튼의 높이가 44px 이상이다.
     await guest.goto(`${BASE}/events/${id}/settlement`);
+    await guest.locator("main button").first().waitFor(); // 렌더링 후 측정
     const heights = await guest
         .locator("main button")
         .evaluateAll((buttons) =>
