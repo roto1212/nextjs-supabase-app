@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { calculateSettlement } from "@/lib/settlement/calc";
 import { parseTotal } from "@/lib/settlement/validation";
-import { useActionState, useState } from "react";
+import { withNetworkFallback } from "@/lib/events/guard-action";
+import { useActionState, useMemo, useState } from "react";
 
 export type Candidate = { userId: string; name: string; label: string; checked: boolean };
 
@@ -27,7 +28,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function SettlementForm({ action, candidates }: Props) {
-    const [state, formAction, pending] = useActionState(action, {
+    const guarded = useMemo(() => withNetworkFallback(action), [action]);
+    const [state, formAction, pending] = useActionState(guarded, {
         values: { total: "", bank: "", number: "", holder: "" },
         errors: {},
     });

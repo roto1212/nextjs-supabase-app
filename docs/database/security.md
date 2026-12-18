@@ -127,6 +127,15 @@ Supabase MCP `execute_sql`(조회만)와 `get_advisors(type: "security")`로 확
 - 알려진 한계: 정산 대상이 아닌 멤버는 정산 존재를 알 수 없고, 대상자가 아닌 참여자는 전체 입금 현황을 모르므로 "정산 완료" 상태는 주최자 화면에서만 계산된다. 필요하면 요약 함수를 추가한다.
 - 어드바이저의 `security_definer_function_executable` 경고(`create_settlement`, `report_payment`, `confirm_payment`, `delete_settlement` 포함)는 의도한 것이다.
 
+## 출시 전 어드바이저 점검 (Task 026)
+
+- security: WARN 9건, 모두 의도한 것이다. 새 항목이 생기면 이 표와 비교한다.
+    - `anon_security_definer_function_executable` 1건: `get_public_event`. 비로그인 방문자가 공유 링크로 공개 정보(제목·일시·장소·공지·참석 수)만 보도록 설계한 유일한 anon 진입점이다. 이메일·명단은 반환하지 않는다.
+    - `authenticated_security_definer_function_executable` 7건: `create_event`, `respond_to_event`, `create_settlement`, `report_payment`, `confirm_payment`, `delete_settlement`, `get_public_event`. 쓰기는 모두 이 RPC로만 하며 함수 안에서 `auth.uid()`와 주최자·대상자 여부를 검사한다. 테이블 직접 쓰기 권한은 없다.
+    - `auth_leaked_password_protection` 1건: Supabase 대시보드 설정이며 Pro 플랜 기능이라 무료 플랜에서는 켤 수 없다. 이메일 가입 비밀번호는 최소 길이 검증만 한다.
+- performance: INFO 1건. `settlement_items_user_idx` 미사용. 데이터가 적어 아직 쓰이지 않은 것이며, "내 정산 항목" 조회와 RLS 검사에 쓰이므로 유지한다.
+- E2E 보안 회귀(`e2e/security.mjs`)가 공개 키 직접 조회 거부, 다른 사용자 이메일 비노출, 외부 `next` 무시, 비주최자 접근 거부를 매번 검증한다.
+
 ## 새 환경에 재현할 때
 
 1. 위 SQL과 `phase-0.sql`, `phase-1.sql`, `phase-2.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
