@@ -1,13 +1,11 @@
 import { GoogleLoginButton } from "@/components/google-login-button";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
-import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 async function RedirectIfSignedIn() {
-    if (!hasEnvVars) return null;
     const supabase = await createClient();
     const { data } = await supabase.auth.getClaims();
     if (data?.claims) redirect("/events");

@@ -1,4 +1,4 @@
-export const NICKNAME_MAX = 20;
+const NICKNAME_MAX = 20;
 
 /** 글자 수는 DB의 `char_length`와 같게 코드 포인트로 센다. */
 export function charLength(value: string): number {

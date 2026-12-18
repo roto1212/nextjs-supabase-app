@@ -1,17 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPublicPath } from "../auth/public-path";
-import { hasEnvVars } from "../utils";
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
         request,
     });
 
-    // If the env vars are not set, skip proxy check. You can remove this
-    // once you setup the project.
-    if (!hasEnvVars) {
-        return supabaseResponse;
+    // 설정이 없으면 인증 검사를 건너뛰지 않고 요청을 막는다 (fail-closed).
+    if (
+        !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+        !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    ) {
+        throw new Error("Supabase 환경 변수가 설정되지 않았습니다.");
     }
 
     // With Fluid compute, don't put this client in a global environment

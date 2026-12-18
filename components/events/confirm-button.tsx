@@ -3,7 +3,7 @@
 import type { ActionResult } from "@/app/events/actions";
 import { Button } from "@/components/ui/button";
 import { GENERIC_ERROR } from "@/lib/events/messages";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 type ConfirmButtonProps = {
     label: string;
@@ -17,6 +17,15 @@ export function ConfirmButton({ label, question, confirmLabel, action }: Confirm
     const [asking, setAsking] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
+    const openRef = useRef<HTMLButtonElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const wasAsking = useRef(false);
+
+    useEffect(() => {
+        if (asking) closeRef.current?.focus();
+        else if (wasAsking.current) openRef.current?.focus();
+        wasAsking.current = asking;
+    }, [asking]);
 
     const run = () => {
         startTransition(async () => {
@@ -33,7 +42,12 @@ export function ConfirmButton({ label, question, confirmLabel, action }: Confirm
     return (
         <div className="flex flex-col items-end gap-2">
             {asking ? (
-                <div role="group" aria-label={question} className="flex flex-col items-end gap-2">
+                <div
+                    role="alertdialog"
+                    aria-label={question}
+                    onKeyDown={(e) => e.key === "Escape" && setAsking(false)}
+                    className="flex flex-col items-end gap-2"
+                >
                     <p className="text-sm">{question}</p>
                     <div className="flex gap-2">
                         <Button
@@ -46,6 +60,7 @@ export function ConfirmButton({ label, question, confirmLabel, action }: Confirm
                             {confirmLabel}
                         </Button>
                         <Button
+                            ref={closeRef}
                             type="button"
                             size="sm"
                             variant="ghost"
@@ -57,7 +72,13 @@ export function ConfirmButton({ label, question, confirmLabel, action }: Confirm
                     </div>
                 </div>
             ) : (
-                <Button type="button" size="sm" variant="ghost" onClick={() => setAsking(true)}>
+                <Button
+                    ref={openRef}
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setAsking(true)}
+                >
                     {label}
                 </Button>
             )}
