@@ -55,7 +55,7 @@ export function EventForm({ action, initialValues, submitLabel, withNickname }: 
                 <FieldError id="location" message={errors.location} />
             </div>
             <div className="flex flex-col gap-2">
-                <Label htmlFor="capacity">정원 (비우면 무제한)</Label>
+                <Label htmlFor="capacity">정원 (주최자 포함, 비우면 무제한)</Label>
                 <Input {...field("capacity")} inputMode="numeric" />
                 <FieldError id="capacity" message={errors.capacity} />
             </div>
