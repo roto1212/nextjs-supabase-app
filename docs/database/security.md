@@ -86,9 +86,28 @@ Supabase MCP `execute_sql`(조회만)와 `get_advisors(type: "security")`로 확
 - anon의 `get_public_event`는 지정한 1건을 반환하고, 없는 ID는 0행이다.
 - 어드바이저의 `security_definer_function_executable` 2건(`get_public_event`)은 방문자 상세를 위해 의도한 것이다.
 
+## 구간 B 적용과 검증 (2026-12-18)
+
+적용한 SQL은 [`phase-1.sql`](./phase-1.sql)에 있다. 응답 쓰기와 이벤트 생성은 테이블 권한을 열지 않고 `security definer` 함수로만 허용한다. 함수는 사용자를 인자가 아닌 `auth.uid()`로만 정하고, `anon`의 실행 권한은 회수했다.
+
+트랜잭션 안에서 역할을 바꿔 검증하고 예외로 모두 되돌렸다.
+
+| 항목                                               | 결과                              |
+| -------------------------------------------------- | --------------------------------- |
+| 과거 일시 생성, 생성 도중 실패                     | 거부, 남는 행 없음                |
+| 중복·공백 별명, 허용하지 않은 응답 값, 없는 이벤트 | 거부                              |
+| 정원 2에 4명 응답, 불참 후 승급, 복귀, 정원 확대   | 순번 일치, 별명 변경 시 순번 유지 |
+| 종료·취소된 모임 응답                              | 거부                              |
+| 취소 되돌리기, 클라이언트가 지정한 취소 시각       | 거부, 서버 시각으로 대체          |
+| `anon`의 `create_event`·`respond_to_event` 호출    | 거부                              |
+
+- 링크를 아는 로그인 사용자는 누구나 응답할 수 있다 (PRD의 링크 공유 방식).
+- 로그인 복귀 후 자동 응답은 같은 탭에서 버튼을 누른 기록이 있을 때만 실행한다. 남이 보낸 `?respond=` 링크로는 응답되지 않는다.
+- 어드바이저의 `security_definer_function_executable` 경고(`create_event`, `respond_to_event`, `get_public_event`)는 의도한 것이다.
+
 ## 새 환경에 재현할 때
 
-1. 위 SQL과 `phase-0.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
+1. 위 SQL과 `phase-0.sql`, `phase-1.sql`을 SQL Editor 또는 Supabase MCP의 `apply_migration`으로 실행한다.
 2. 테이블을 새로 만들면 RLS가 켜지고 정책이 있는지 `get_advisors`로 다시 확인한다.
 
 ## 구글 로그인 (Google OAuth)

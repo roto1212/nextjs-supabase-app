@@ -1,4 +1,4 @@
--- 구간 B 마이그레이션 초안 (아직 적용하지 않음). 순서대로 실행한다.
+-- 구간 B 마이그레이션 (2026-12-18 원격 DB에 적용). `phase-0.sql` 다음에 순서대로 실행한다.
 
 -- 1. add_create_event (Task 007): 이벤트와 주최자 응답 행을 한 트랜잭션으로 만든다.
 create function public.create_event(
