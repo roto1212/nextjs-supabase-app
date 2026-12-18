@@ -561,7 +561,8 @@ Task 의존 관계 요약:
 - **Task 026: 배포 전 점검** ✅
     - 완료: 어드바이저 기록(`docs/database/security.md`), 스타터 잔여물 삭제와 `hasEnvVars` 제거(Supabase 환경 변수가 없으면 요청을 막는 fail-closed), 미사용 의존성 정리, knip·build 통과
     - 배포: Vercel production (`https://nextjs-supabase-app-teal.vercel.app`), 환경 변수 2개 등록, 배포본 E2E 통과. GitHub 연동이 없어 자동 배포는 되지 않으며 `vercel deploy --prod`로 배포한다.
-    - 수동 확인 완료: Supabase Redirect URLs, 구글 로그인, 이메일 로그인, 카카오톡 OG 미리보기
+    - 수동 확인 완료: Supabase Redirect URLs, 구글 로그인, 이메일 로그인
+    - 링크 미리보기: 서버 응답의 OG 태그(제목·일시·장소)와 Teams 카드 표시를 확인했다. 카카오톡 앱에서의 표시는 직접 확인하지 않았다. OG 이미지는 없어 텍스트 카드로 나온다.
     - PRD 기능·화면: 2장 공유(OG), 4장 보안 / 배포 환경
     - 선행: Task 025
     - 크기: S
