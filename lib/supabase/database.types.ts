@@ -163,6 +163,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_event: {
+        Args: {
+          p_capacity: number
+          p_description: string
+          p_display_name: string
+          p_location: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: string
+      }
       get_public_event: {
         Args: { p_event_id: string }
         Returns: {
@@ -174,6 +185,13 @@ export type Database = {
           location: string
           starts_at: string
           title: string
+        }[]
+      }
+      respond_to_event: {
+        Args: { p_display_name: string; p_event_id: string; p_response: string }
+        Returns: {
+          status: string
+          waiting_no: number
         }[]
       }
     }

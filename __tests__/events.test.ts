@@ -46,6 +46,7 @@ describe("datetime", () => {
 
     it("한국 시간으로 표시한다", () => {
         expect(formatKst("2026-12-20T15:00:00Z")).toContain("12월 21일");
+        expect(formatKst("2026-12-20T00:00:00Z")).toContain("오전 9:00");
     });
 });
 
