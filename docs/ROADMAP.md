@@ -23,8 +23,8 @@
 
 | 구분  | 전체 | 완료 | 진행 중 | 미착수 |
 | ----- | ---- | ---- | ------- | ------ |
-| Phase | 6    | 5    | 1       | 0      |
-| Task  | 25   | 24   | 1       | 0      |
+| Phase | 6    | 6    | 0       | 0      |
+| Task  | 25   | 25   | 0       | 0      |
 
 ### 저장소 현재 상태 (로드맵 작성 시점)
 
@@ -516,7 +516,7 @@ Task 의존 관계 요약:
         - 흐름 D가 끊김 없이 끝나고, 각 단계의 화면 상태가 F6·F7 AC와 일치한다
     - 검증: E2E
 
-### Phase 5: 마무리와 출시 점검
+### Phase 5: 마무리와 출시 점검 ✅
 
 이 Phase가 끝나면 할 수 있는 것: 폰으로 카톡 링크를 열어 전 흐름을 막힘 없이 쓰고, 출시 전 보안 점검을 통과한 상태가 된다.
 독립 배포: MVP 출시 지점.
@@ -558,9 +558,10 @@ Task 의존 관계 요약:
         - 6장 F1~F8의 AC가 모두 통과한다
     - 검증: E2E, DB
 
-- **Task 026: 배포 전 점검** (코드·DB 점검 완료, 배포 환경 수동 확인 대기)
+- **Task 026: 배포 전 점검** ✅
     - 완료: 어드바이저 기록(`docs/database/security.md`), 스타터 잔여물 삭제와 `hasEnvVars` 제거(Supabase 환경 변수가 없으면 요청을 막는 fail-closed), 미사용 의존성 정리, knip·build 통과
-    - 대기(배포 URL 필요): Redirect URLs, Google OAuth 리디렉션 URI, 배포 환경 변수, 카카오톡 OG 미리보기, 실제 구글 로그인
+    - 배포: Vercel production (`https://nextjs-supabase-app-teal.vercel.app`), 환경 변수 2개 등록, 배포본 E2E 통과. GitHub 연동이 없어 자동 배포는 되지 않으며 `vercel deploy --prod`로 배포한다.
+    - 수동 확인 완료: Supabase Redirect URLs, 구글 로그인, 이메일 로그인, 카카오톡 OG 미리보기
     - PRD 기능·화면: 2장 공유(OG), 4장 보안 / 배포 환경
     - 선행: Task 025
     - 크기: S
