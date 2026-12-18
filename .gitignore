@@ -44,6 +44,5 @@ next-env.d.ts
 # Claude
 # .claude/
 
-
-#e2e
-/e2e/test-accounts.local.json
+# E2E 테스트 계정 (비밀번호 포함, 커밋 금지)
+e2e/*.local.json
